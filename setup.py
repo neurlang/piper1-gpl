@@ -66,6 +66,8 @@ setup(
             "pysilero-vad>=2.1,<3",
             "cython>=3,<4",
             "librosa<1",
+            "piper-phonemize",
+            "pygoruut>=0.7.0",
         ],
         "dev": [
             "black==24.8.0",
@@ -93,7 +95,7 @@ setup(
             "requests>=2,<3",
         ],
     },
-    packages=["piper", "piper.tashkeel", "piper.train"],
+    packages=["piper", "piper.tashkeel", "piper.train", "piper.train.norm_audio"],
     package_dir={"": "src"},
     include_package_data=True,
     package_data={
