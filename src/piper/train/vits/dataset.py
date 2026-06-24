@@ -15,7 +15,7 @@ import librosa
 import lightning as L
 import numpy as np
 import torch
-from pysilero_vad import SileroVoiceActivityDetector
+
 from torch import FloatTensor, LongTensor
 from torch.utils.data import DataLoader, Dataset, random_split
 
@@ -228,6 +228,24 @@ class VitsDataModule(L.LightningDataModule):
             def phonemize(text: str) -> list[list[str]]:
                 return phonemizer.phonemize(text)
 
+        elif self.phoneme_type == PhonemeType.PYGORUUT:
+            pygoruut_inst = None
+            pygoruut_url = ""
+            try:
+                from pygoruut.pygoruut import Pygoruut
+                pygoruut_inst = Pygoruut(writeable_bin_dir='')
+                pygoruut_url = pygoruut_inst.config.url('').rstrip('/')
+            except ImportError:
+                _LOGGER.fatal("pygoruut is not installed. Please install it to use --phoneme-type pygoruut")
+
+            def phonemize(text: str) -> list[list[str]]:
+                from pygoruut.pygoruut import Pygoruut
+                pygoruut_inst = Pygoruut(api=pygoruut_url)
+                return [list(str(pygoruut_inst.phonemize(
+                        language=self.espeak_voice, 
+                        sentence=text
+                    )))]
+
         elif self.phoneme_type == PhonemeType.TEXT:
             # text = phonemes
 
@@ -243,7 +261,7 @@ class VitsDataModule(L.LightningDataModule):
                     self.espeak_voice, text, vowel_clusters=self.vowel_clusters
                 )
 
-        vad = SileroVoiceActivityDetector()
+        vad = None
 
         num_utterances = 0
         report_prepare: Optional[bool] = None
@@ -517,8 +535,7 @@ class VitsDataModule(L.LightningDataModule):
         threshold: float = 0.2,
     ) -> np.ndarray:
         """Trims silence from original array."""
-        vad.reset()
-
+        return audio_original_array
         offset_sec: float = 0.0
         first_chunk: Optional[int] = None
         last_chunk: Optional[int] = None
@@ -646,6 +663,11 @@ class UtteranceCollate:
 
         # Audio cannot be smaller than segment size (8192)
         max_audio_length = max(max_audio_length, self.segment_size)
+
+        # Spectrogram must be long enough to match segment_size audio
+        # spec_frames = ceil(audio_samples / hop_length(256))
+        min_spec_frames = (self.segment_size + 256 - 1) // 256
+        max_spec_length = max(max_spec_length, min_spec_frames)
 
         # Create padded tensors
         phonemes_padded = LongTensor(num_utterances, max_phonemes_length)
