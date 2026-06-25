@@ -15,7 +15,7 @@ class PhonemeType(str, Enum):
     ESPEAK = "espeak"
     TEXT = "text"
     PINYIN = "pinyin"  # zh-CN
-
+    PYGORUUT = "pygoruut"
 
 @dataclass
 class PiperConfig:

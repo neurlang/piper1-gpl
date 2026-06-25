@@ -44,8 +44,13 @@ def main() -> None:
 
     checkpoint_path = Path(args.checkpoint)
 
-    # pylint: disable=no-value-for-parameter
-    model = VitsModel.load_from_checkpoint(checkpoint_path, map_location="cpu")
+    # Load checkpoint directly (bypass Lightning version-sensitive deserialization)
+    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    hparams = checkpoint.get("hyper_parameters", {})
+
+    # Onnx export only needs the generator
+    model = VitsModel(**hparams)
+    model.load_state_dict(checkpoint["state_dict"], strict=False)
     model_g = model.model_g
 
     # Inference only
@@ -94,6 +99,7 @@ def main() -> None:
         args=dummy_input,
         f=output_path,
         verbose=False,
+        dynamo=False,
         opset_version=OPSET_VERSION,
         input_names=["input", "input_lengths", "scales", "sid"],
         output_names=["output"],

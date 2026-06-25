@@ -14,16 +14,16 @@ from multiprocessing import JoinableQueue, Process, Queue
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional
 
-from piper_phonemize import (
-    phonemize_espeak,
-    phonemize_codepoints,
-    phoneme_ids_espeak,
-    phoneme_ids_codepoints,
-    get_codepoints_map,
-    get_espeak_map,
-    get_max_phonemes,
-    tashkeel_run,
-)
+#from piper_phonemize import (
+#    phonemize_espeak,
+#    phonemize_codepoints,
+#    phoneme_ids_espeak,
+#    phoneme_ids_codepoints,
+#    get_codepoints_map,
+#    get_espeak_map,
+#    get_max_phonemes,
+#    tashkeel_run,
+#)
 
 from .norm_audio import cache_norm_audio, make_silence_detector
 
@@ -216,7 +216,7 @@ def main() -> None:
         try:
             from pygoruut.pygoruut import Pygoruut
             pygoruut = Pygoruut(writeable_bin_dir='')
-            pygoruut_url = pygoruut.config.url('')
+            pygoruut_url = pygoruut.config.url('').rstrip('/')
             pygoruut_version = pygoruut.exact_version()
         except ImportError:
             _LOGGER.fatal("pygoruut is not installed. Please install it to use --phoneme-type pygoruut")
@@ -251,7 +251,7 @@ def main() -> None:
                 "phoneme_type": args.phoneme_type.value,
                 "phoneme_map": {},
                 "phoneme_id_map": phoneme_id_map,
-                "num_symbols": get_max_phonemes(),
+                "num_symbols": 256,
                 "num_speakers": len(speaker_counts),
                 "speaker_id_map": speaker_ids,
                 "piper_version": _VERSION,
